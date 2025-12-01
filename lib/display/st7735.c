@@ -8,7 +8,8 @@
 #include "hardware/spi.h"
 #include "st7735.h"
 #include "stdlib.h"
-
+#include "spi_dma.h"  
+#include <stdio.h>     
 
 
 #define TFT_CS_H()	gpio_put(LCD_CS, 1)
@@ -33,6 +34,8 @@ static uint8_t _data_rotation[4] = { ST7735_MADCTL_MX, ST7735_MADCTL_MY, ST7735_
 static uint8_t _value_rotation = 0;
 static int16_t _height = ST7735_HEIGHT, _width = ST7735_WIDTH;
 static uint8_t _xstart = ST7735_XSTART, _ystart = ST7735_YSTART;
+
+static spi_dma_config_t *display_dma = NULL;
 
 // based on Adafruit ST7735 library for Arduino
 static const uint8_t
@@ -159,12 +162,11 @@ static void ST7735_WriteCommand(uint8_t cmd)
 static void ST7735_WriteData(uint8_t* buff, size_t buff_size)
 {
 	TFT_DC_D();
-#ifdef USE_SPI_DMA
-	spi_write_blocking(&ST7735_SPI_PORT, buff, buff_size);
-	while(hspi1.State == HAL_SPI_STATE_BUSY_TX);
-#else
-	spi_write_blocking(ST7735_SPI_PORT, buff, buff_size);
-#endif
+  if (display_dma && buff_size >= 16) {
+        spi_dma_write(display_dma, buff, buff_size, true);
+    } else {
+        spi_write_blocking(ST7735_SPI_PORT, buff, buff_size);
+    }
 }
 
 static void ST7735_ExecuteCommandList(const uint8_t *addr)
@@ -251,6 +253,12 @@ void ST7735_Init()
     ST7735_ExecuteCommandList(init_cmds2);
     ST7735_ExecuteCommandList(init_cmds3);
     TFT_CS_H();
+
+    display_dma = spi_dma_init(ST7735_SPI_PORT);
+    if (display_dma) {
+        printf("[DISPLAY] DMA ativado com sucesso!\n");
+    }
+
 }
 
 void ST7735_DrawPixel(uint16_t x, uint16_t y, uint16_t color)
@@ -303,28 +311,47 @@ void ST7735_DrawString(uint16_t x, uint16_t y, const char* str, FontDef font, ui
 
 void ST7735_FillRectangle(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color)
 {
-    // clipping
+    /// clipping
     if((x >= _width) || (y >= _height)) return;
     if((x + w - 1) >= _width) w = _width - x;
     if((y + h - 1) >= _height) h = _height - y;
-
+    
     TFT_CS_L();
     ST7735_SetAddressWindow(x, y, x+w-1, y+h-1);
-
-    uint8_t data[] = { color >> 8, color & 0xFF };
-    TFT_DC_D();
-    for(y = h; y > 0; y--)
-    {
-        for(x = w; x > 0; x--)
-        {
-#ifdef USE_SPI_DMA
-        	spi_write_blocking(ST7735_SPI_PORT, data, sizeof(data));
-        	//while(hspi1.State == HAL_SPI_STATE_BUSY_TX);
-#else
-        	spi_write_blocking(ST7735_SPI_PORT, data, sizeof(data));
-#endif
+    
+    uint32_t total_pixels = w * h;
+    
+    // Otimização com DMA para áreas grandes
+    if (display_dma && total_pixels >= 64) {
+        #define FILL_BUFFER_SIZE 256
+        static uint8_t fill_buffer[FILL_BUFFER_SIZE * 2];
+        
+        uint8_t color_high = color >> 8;
+        uint8_t color_low = color & 0xFF;
+        
+        for (int i = 0; i < FILL_BUFFER_SIZE * 2; i += 2) {
+            fill_buffer[i] = color_high;
+            fill_buffer[i + 1] = color_low;
+        }
+        
+        TFT_DC_D();
+        uint32_t remaining = total_pixels;
+        while (remaining > 0) {
+            uint32_t chunk = (remaining > FILL_BUFFER_SIZE) ? FILL_BUFFER_SIZE : remaining;
+            spi_dma_write(display_dma, fill_buffer, chunk * 2, true);
+            remaining -= chunk;
+        }
+    } else {
+        // Método original para áreas pequenas
+        uint8_t data[] = { color >> 8, color & 0xFF };
+        TFT_DC_D();
+        for(y = h; y > 0; y--) {
+            for(x = w; x > 0; x--) {
+                spi_write_blocking(ST7735_SPI_PORT, data, sizeof(data));
+            }
         }
     }
+    
     TFT_CS_H();
 }
 
@@ -338,10 +365,19 @@ void ST7735_DrawImage(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint
     if((x >= _width) || (y >= _height)) return;
     if((x + w - 1) >= _width) return;
     if((y + h - 1) >= _height) return;
-
+    
     TFT_CS_L();
     ST7735_SetAddressWindow(x, y, x+w-1, y+h-1);
-    ST7735_WriteData((uint8_t*)data, sizeof(uint16_t)*w*h);
+    
+    size_t data_size = sizeof(uint16_t) * w * h;
+    
+    if (display_dma) {
+        TFT_DC_D();
+        spi_dma_write(display_dma, (uint8_t*)data, data_size, true);
+    } else {
+        ST7735_WriteData((uint8_t*)data, data_size);
+    }
+    
     TFT_CS_H();
 }
 

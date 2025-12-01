@@ -11,11 +11,11 @@
  * Habilitação de Módulos Físicos Opcionais
  * Defina como 1 para habilitar ou 0 para desabilitar cada módulo.
  * ------------------------------------------------------------ */
-#define ENABLE_RFID      1  // Habilita módulo RFID
-#define ENABLE_DISPLAY   1  // Habilita display LCD
+#define ENABLE_RFID      0  // Habilita módulo RFID
+#define ENABLE_DISPLAY   0  // Habilita display LCD
 #define ENABLE_SD        1  // Habilita cartão SD
 #define ENABLE_BUZZER    1  // Habilita buzzer
-#define ENABLE_RELAY     1  // Habilita relé
+#define ENABLE_RELAY     0  // Habilita relé
 
 /* ------------------------------------------------------------
  * LEDs de Status

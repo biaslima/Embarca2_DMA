@@ -62,6 +62,7 @@ add_executable(${PROJECT_NAME}
             src/hal/buzzer_hal.c
             src/hal/rfid_hal.c
             src/hal/serial_hal.c
+            src/hal/spi_dma.c
             src/services/network/network_manager.c
             src/services/network/api_client.c
             src/services/access/access_controller.c 

@@ -1,0 +1,27 @@
+# Build directory
+build/
+
+# VSCode settings
+.vscode/
+
+# Pico SDK auxiliary files
+pico_sdk_import.cmake
+
+# Compiled files
+*.elf
+*.bin
+*.hex
+*.uf2
+*.obj
+*.map
+*.dis
+
+# CMake generated files
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+
+# Other generated files
+*.ninja
+*.log

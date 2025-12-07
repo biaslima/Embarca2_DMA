@@ -38,7 +38,7 @@
  * Display LCD ST7735 (SPI0)
  * ------------------------------------------------------------ */
 #define LCD_SPI_PORT        spi0
-#define LCD_PIN_CS          17  // Chip Select
+#define LCD_PIN_CS          5  // Chip Select
 #define LCD_PIN_SCK         18  // SPI Clock
 #define LCD_PIN_MOSI        19  // SPI MOSI (Master Out Slave In)
 #define LCD_PIN_DC          20  // Data/Command
@@ -51,8 +51,8 @@
 #define RFID_I2C_PORT       i2c0
 #define RFID_PIN_SDA        0   // I2C Data
 #define RFID_PIN_SCL        1   // I2C Clock
-#define RFID_PIN_RESET      20  // Reset (compartilhado com LCD_DC - verificar)
-#define RFID_PIN_IRQ        21  // Interrupt Request (opcional)
+#define RFID_PIN_RESET      6  // Reset (compartilhado com LCD_DC - verificar)
+#define RFID_PIN_IRQ        7  // Interrupt Request (opcional)
 
 /* ------------------------------------------------------------
  * Cartão SD (SPI0)
